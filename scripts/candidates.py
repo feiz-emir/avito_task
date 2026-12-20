@@ -1,3 +1,10 @@
+"""Извлечение кандидатов на целевую цену из сообщений покупателя."""
+
+import json
+import re
+
+import pandas as pd
+
 import re
 import pandas as pd
 import json
@@ -22,9 +29,10 @@ PRICE_RE = re.compile(
     re.IGNORECASE
 )
 
+
 def remove_placeholders(text: str) -> str:
     """Маскирует служебные плейсхолдеры и unicode-последовательности от эмодзи
-    
+
     Заменяет каждый символ найденного совпадения на '#',
     сохраняя исходную длину текста и позиции остальных символов
     """
@@ -35,13 +43,12 @@ def remove_placeholders(text: str) -> str:
 
 def extract_candidates(text: str) -> list[str]:
     """Извлекает потенциальные цены из одного сообщения
-    
+
     Возвращает список кандидатов в порядке их появления
     с сохранением исходного формата записи
     """
     text = remove_placeholders(text)
     return PRICE_RE.findall(text)
-
 
 
 def extract_dialog_candidates(messages: list[dict]) -> list[str]:
@@ -78,7 +85,7 @@ def extract_candidate_details(messages: list[dict]) -> list[dict]:
                 candidate_result["end"] = match.end()
                 candidate_result["candidate_idx"] = len(result_list)
                 result_list.append(candidate_result)
-            
+
     return result_list
 
 
@@ -87,13 +94,13 @@ def build_candidates_dataset(df: pd.DataFrame) -> pd.DataFrame:
     Args:
         df: Таблица диалогов со столбцами chat_id, vertical,
             payload и опциональным столбцом target.
-            
+
     Returns:
         DataFrame, в котором каждая строка соответствует одному
         вхождению кандидата. При наличии target добавляется
         бинарная метка label, равная 1 при точном совпадении
         кандидата с целевой ценой.
-        
+
     Диалоги без кандидатов в результирующую таблицу не включаются
     """
     dict_list = []
@@ -104,9 +111,10 @@ def build_candidates_dataset(df: pd.DataFrame) -> pd.DataFrame:
             candidate_dict["vertical"] = row.vertical
             candidate_dict["chat_id"] = row.chat_id
             if "target" in df.columns:
-                candidate_dict["label"] = int(row.target == candidate_dict["candidate"])
-        
+                candidate_dict["label"] = int(
+                    row.target == candidate_dict["candidate"])
+
         dict_list.extend(candidate_list)
-    
+
     df_candidates = pd.DataFrame(dict_list)
-    return df_candidates                
+    return df_candidates

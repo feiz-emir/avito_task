@@ -1,5 +1,6 @@
 import numpy as np
 
+
 def price_f1(y_true: list[str], y_pred: list[str]) -> float:
     """Вычисляет F1 по точному совпадению цены
     Args:
@@ -15,14 +16,18 @@ def price_f1(y_true: list[str], y_pred: list[str]) -> float:
     """
     y_true = np.asarray(y_true)
     y_pred = np.asarray(y_pred)
-    
+
+    if y_true.ndim != 1 or y_pred.ndim != 1:
+        raise ValueError("Ожидаются одномерные массивы")
+
     if y_true.size != y_pred.size:
-        raise ValueError(f"Массивы таргетов имеют различную длину: {y_true.size} и {y_pred.size}")
-    
+        raise ValueError(
+            f"Массивы таргетов имеют различную длину: {y_true.size} и {y_pred.size}")
+
     P = (y_pred != "NONE").sum()
     T = (y_true != "NONE").sum()
     C = ((y_pred == y_true) & (y_pred != "NONE")).sum()
-    
+
     return 2 * C / (P + T) if (P + T) else 0.0
 
 
@@ -42,14 +47,18 @@ def price_f1_by_vertical(y_true: list[str], y_pred: list[str], verticals: list[s
     y_true = np.asarray(y_true)
     y_pred = np.asarray(y_pred)
     verticals = np.asarray(verticals)
-    
+
+    if any(x.ndim != 1 for x in (y_true, y_pred, verticals)):
+        raise ValueError("Ожидаются одномерные массивы")
+
     if (y_true.size != y_pred.size) or (y_true.size != verticals.size):
-        raise ValueError(f"Массивы имеют разные длины: {y_true.size}, {y_pred.size} и {verticals.size}")
-    
+        raise ValueError(
+            f"Массивы имеют разные длины: {y_true.size}, {y_pred.size} и {verticals.size}")
+
     scores = {}
     for vertical in np.unique(verticals):
         mask = vertical == verticals
-        scores[vertical] = price_f1(y_true[mask],y_pred[mask])    
+        scores[vertical] = price_f1(y_true[mask], y_pred[mask])
 
     return scores
 
@@ -60,28 +69,32 @@ def macro_price_f1(y_true: list[str], y_pred: list[str], verticals: list[str]) -
     Каждая представленная вертикаль имеет одинаковый вес
     независимо от количества диалогов в ней.
     """
-    scores = price_f1_by_vertical(y_true,y_pred,verticals)
+    scores = price_f1_by_vertical(y_true, y_pred, verticals)
     return np.mean(list(scores.values()))
 
 
-def candidate_recall(y_true: list[str], candidates: list[str]) -> float:
+def candidate_recall(
+    y_true: list[str],
+    candidates: list[list[str]]
+) -> float:
     """Вычисляет полноту извлечения кандидатов.
 
     Args:
         y_true: Истинные значения целевой цены.
-        candidates: Списки извлечённых кандидатов для каждого диалога.
+        candidates: Списки кандидатов для каждого диалога.
 
     Returns:
         Доля диалогов с целевой ценой, для которых среди
-        извлечённых кандидатов присутствует точное совпадение
-        с целевой ценой.
+        кандидатов присутствует точное совпадение с ней.
     """
-    target_find = 0
-    has_target = 0
-    for pair in zip(y_true, candidates):
-        if pair[0] != "NONE":
-            has_target += 1
-        if pair[0] in pair[1]:
-            target_find += 1
-    return target_find / has_target if has_target else 0.0
-            
+    found = 0
+    total = 0
+
+    for target, options in zip(y_true, candidates, strict=True):
+        if target == "NONE":
+            continue
+
+        total += 1
+        found += int(target in options)
+
+    return found / total if total else 0.0
