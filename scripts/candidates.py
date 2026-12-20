@@ -1,10 +1,5 @@
 """Извлечение кандидатов на целевую цену из сообщений покупателя."""
 
-import json
-import re
-
-import pandas as pd
-
 import re
 import pandas as pd
 import json
